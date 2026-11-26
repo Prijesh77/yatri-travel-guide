@@ -28,3 +28,9 @@ jobs:
 
       - name: Run tests
         run: flutter test
+
+      # Web builds run Dart as JavaScript, where some integer operations
+      # differ (e.g. `~` is unsigned 32-bit). Code with that risk is tested
+      # in Chrome too; ubuntu-latest has Chrome installed.
+      - name: Run web-sensitive tests in Chrome
+        run: flutter test --platform chrome test/features/transport/polyline_test.dart

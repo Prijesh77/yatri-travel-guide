@@ -1156,12 +1156,6 @@ abstract class AppLocalizations {
   /// **'Walk to your destination'**
   String get walkToDestination;
 
-  /// No description provided for @rideFromTo.
-  ///
-  /// In en, this message translates to:
-  /// **'{route}: {board} → {alight}'**
-  String rideFromTo(String route, String board, String alight);
-
   /// No description provided for @stopsCount.
   ///
   /// In en, this message translates to:
@@ -1917,6 +1911,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear search'**
   String get clearSearch;
+
+  /// No description provided for @allRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'All bus routes'**
+  String get allRoutes;
+
+  /// No description provided for @browseAllRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse all {count} bus routes'**
+  String browseAllRoutes(int count);
+
+  /// No description provided for @searchRoutesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Route number, name or stop'**
+  String get searchRoutesHint;
+
+  /// No description provided for @rideTowards.
+  ///
+  /// In en, this message translates to:
+  /// **'{route} towards {terminus}'**
+  String rideTowards(String route, String terminus);
+
+  /// No description provided for @getOffAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Get off at {stop} · {stops}'**
+  String getOffAt(String stop, String stops);
+
+  /// No description provided for @viaStops.
+  ///
+  /// In en, this message translates to:
+  /// **'Via {stops}'**
+  String viaStops(String stops);
+
+  /// No description provided for @andMoreStops.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and {count} more'**
+  String andMoreStops(String names, int count);
+
+  /// No description provided for @lastBusAround.
+  ///
+  /// In en, this message translates to:
+  /// **'Last bus around {time}'**
+  String lastBusAround(String time);
+
+  /// No description provided for @seeAllStops.
+  ///
+  /// In en, this message translates to:
+  /// **'See all stops'**
+  String get seeAllStops;
+
+  /// No description provided for @routeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} end to end'**
+  String routeLength(String km);
+
+  /// No description provided for @runsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs {hours}'**
+  String runsHours(String hours);
+
+  /// No description provided for @fareByDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Fare {range} by distance'**
+  String fareByDistance(String range);
+
+  /// No description provided for @flatFareValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat fare {fare}'**
+  String flatFareValue(String fare);
+
+  /// No description provided for @routeStopsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops ({count})'**
+  String routeStopsTitle(int count);
+
+  /// No description provided for @routeSourceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String routeSourceLine(String source);
+
+  /// No description provided for @routePathNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Road path from OpenStreetMap. Stop positions are approximate, so check the stop name with the conductor.'**
+  String get routePathNote;
+
+  /// No description provided for @yourRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ride'**
+  String get yourRide;
+
+  /// No description provided for @stopsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 stop from the source could not be placed} other{{count} stops from the source could not be placed}}'**
+  String stopsMissing(int count);
 }
 
 class _AppLocalizationsDelegate

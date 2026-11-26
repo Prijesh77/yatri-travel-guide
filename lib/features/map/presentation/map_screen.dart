@@ -17,7 +17,9 @@ import '../../places/presentation/place_detail_screen.dart';
 import '../../places/presentation/place_widgets.dart';
 import '../../recommendations/application/recommendation_providers.dart';
 import '../../recommendations/domain/scored_place.dart';
+import '../../transport/application/transport_providers.dart';
 import '../../transport/domain/journey_planner.dart';
+import '../../transport/domain/route_network.dart';
 import '../application/map_providers.dart';
 
 LatLng _ll(GeoPoint p) => LatLng(p.lat, p.lng);
@@ -25,7 +27,15 @@ LatLng _ll(GeoPoint p) => LatLng(p.lat, p.lng);
 /// Map of all places, live alerts, and either the day's plan or a bus
 /// journey. Opened from Transit, Plan, Live conditions and detail screens.
 class MapScreen extends ConsumerStatefulWidget {
-  const MapScreen({super.key, this.focus = const [], this.showPlan = false, this.journey, this.from, this.to});
+  const MapScreen({
+    super.key,
+    this.focus = const [],
+    this.showPlan = false,
+    this.journey,
+    this.from,
+    this.to,
+    this.route,
+  });
 
   /// One point zooms in; several are fitted into view.
   final List<GeoPoint> focus;
@@ -34,6 +44,9 @@ class MapScreen extends ConsumerStatefulWidget {
   final GeoPoint? from;
   final GeoPoint? to;
 
+  /// A whole bus route with all its stops (from the route details page).
+  final BusRoute? route;
+
   static Future<void> open(
     BuildContext context, {
     List<GeoPoint> focus = const [],
@@ -41,9 +54,11 @@ class MapScreen extends ConsumerStatefulWidget {
     Journey? journey,
     GeoPoint? from,
     GeoPoint? to,
+    BusRoute? route,
   }) =>
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => MapScreen(focus: focus, showPlan: showPlan, journey: journey, from: from, to: to),
+        builder: (_) =>
+            MapScreen(focus: focus, showPlan: showPlan, journey: journey, from: from, to: to, route: route),
       ));
 
   @override
@@ -56,19 +71,50 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   final _map = MapController();
   PlaceCategory? _category;
 
-  List<LatLng> get _journeyPoints {
+  /// The journey (or route) as drawable pieces: rides along the road and
+  /// walks as dotted straight lines.
+  List<_Piece> _pieces(RouteNetwork? network) {
+    List<LatLng> ride(BusRoute route, int a, int b) {
+      final shape = network?.shapes[route.id];
+      if (shape != null) return [for (final p in shape.betweenStops(a, b)) _ll(p)];
+      final stops = route.stops;
+      final part = a <= b ? stops.sublist(a, b + 1) : stops.sublist(b, a + 1).reversed;
+      return [for (final s in part) _ll(s.location)];
+    }
+
+    if (widget.route case final route?) {
+      return [_Piece(ride(route, 0, route.stops.length - 1), walk: false)];
+    }
     final j = widget.journey;
     if (j == null) return const [];
-    final points = <LatLng>[if (widget.from != null) _ll(widget.from!)];
-    for (final ride in j.rides) {
-      final stops = ride.route.stops;
-      final a = stops.indexOf(ride.board), b = stops.indexOf(ride.alight);
-      final path = a <= b ? stops.sublist(a, b + 1) : stops.sublist(b, a + 1).reversed;
-      points.addAll(path.map((s) => _ll(s.location)));
+    final pieces = <_Piece>[];
+    for (final leg in j.legs) {
+      switch (leg) {
+        case WalkLeg(:final fromStop, :final toStop):
+          final a = fromStop?.location ?? widget.from;
+          final b = toStop?.location ?? widget.to;
+          if (a != null && b != null && a != b) pieces.add(_Piece([_ll(a), _ll(b)], walk: true));
+        case RideLeg(:final route, :final board, :final alight):
+          pieces.add(_Piece(ride(route, route.stops.indexOf(board), route.stops.indexOf(alight)), walk: false));
+      }
     }
-    if (widget.to != null) points.add(_ll(widget.to!));
-    return _withoutRepeats(points);
+    return pieces;
   }
+
+  /// Stops passed on the way (not where you board or get off).
+  List<TransitStop> get _intermediateStops {
+    if (widget.route case final route?) return route.stops;
+    final j = widget.journey;
+    if (j == null) return const [];
+    return [
+      for (final ride in j.rides)
+        for (final s in _between(ride.route.stops, ride.route.stops.indexOf(ride.board), ride.route.stops.indexOf(ride.alight)))
+          s,
+    ];
+  }
+
+  static List<TransitStop> _between(List<TransitStop> stops, int a, int b) =>
+      a <= b ? stops.sublist(a + 1, b) : stops.sublist(b + 1, a);
 
   /// Drops consecutive duplicate points, e.g. a destination at the bus stop,
   /// so the route line has no zero-length segments.
@@ -81,7 +127,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   List<LatLng> _initialPoints() {
     final points = <LatLng>[
       ...widget.focus.map(_ll),
-      ..._journeyPoints,
+      for (final piece in _pieces(ref.read(routeNetworkProvider).value)) ...piece.points,
       if (widget.from != null && widget.journey == null) _ll(widget.from!),
       if (widget.to != null && widget.journey == null) _ll(widget.to!),
     ];
@@ -135,7 +181,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         for (final s in itinerary.stops) _ll(s.place.location),
       ],
     ]);
-    final journeyPoints = _journeyPoints;
+    final pieces = _pieces(ref.watch(routeNetworkProvider).value);
+    final passedStops = _intermediateStops;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tabMap)),
@@ -172,16 +219,34 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       borderColor: Colors.white,
                       pattern: StrokePattern.dashed(segments: const [12, 6]),
                     ),
-                  if (journeyPoints.length > 1)
-                    Polyline(
-                      points: journeyPoints,
-                      strokeWidth: 5,
-                      color: context.yatri.transit,
-                      borderStrokeWidth: 2,
-                      borderColor: Colors.white,
-                    ),
+                  for (final piece in pieces)
+                    if (piece.points.length > 1)
+                      piece.walk
+                          ? Polyline(
+                              points: piece.points,
+                              strokeWidth: 4,
+                              color: scheme.onSurfaceVariant,
+                              pattern: const StrokePattern.dotted(),
+                            )
+                          : Polyline(
+                              points: piece.points,
+                              strokeWidth: 5,
+                              color: context.yatri.transit,
+                              borderStrokeWidth: 2,
+                              borderColor: Colors.white,
+                            ),
                 ],
               ),
+              CircleLayer(circles: [
+                for (final stop in passedStops)
+                  CircleMarker(
+                    point: _ll(stop.location),
+                    radius: 4,
+                    color: Colors.white,
+                    borderColor: context.yatri.transit,
+                    borderStrokeWidth: 2,
+                  ),
+              ]),
               MarkerLayer(
                 markers: [
                   for (final s in visible)
@@ -225,6 +290,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                           ),
                         ),
                       ),
+                  ],
+                  if (widget.route case final route?) ...[
+                    Marker(point: _ll(route.stops.first.location), width: 22, height: 22, child: const _StopDot()),
+                    Marker(point: _ll(route.stops.last.location), width: 22, height: 22, child: const _StopDot()),
                   ],
                   if (widget.journey != null)
                     for (final ride in widget.journey!.rides) ...[
@@ -396,4 +465,129 @@ class _ValleyCrs extends Epsg3857 {
 
   @override
   bool get replicatesWorldLongitude => false;
+}
+
+/// One part of a journey drawn on the map.
+class _Piece {
+  const _Piece(this.points, {required this.walk});
+  final List<LatLng> points;
+  final bool walk;
+}
+
+/// Small, non-interactive map of one bus route for the route details page.
+/// The part between [fromIndex] and [toIndex] (your ride) is highlighted.
+class RoutePreviewMap extends ConsumerStatefulWidget {
+  const RoutePreviewMap({super.key, required this.route, this.fromIndex, this.toIndex, this.onTap, this.height = 200});
+
+  final BusRoute route;
+  final int? fromIndex;
+  final int? toIndex;
+  final VoidCallback? onTap;
+  final double height;
+
+  @override
+  ConsumerState<RoutePreviewMap> createState() => _RoutePreviewMapState();
+}
+
+class _RoutePreviewMapState extends ConsumerState<RoutePreviewMap> {
+  late final TileProvider _tileProvider = ref.read(mapTileProviderFactoryProvider)();
+
+  @override
+  Widget build(BuildContext context) {
+    final route = widget.route;
+    final shape = ref.watch(routeNetworkProvider).value?.shapes[route.id];
+    List<LatLng> part(int a, int b) => shape != null
+        ? [for (final p in shape.betweenStops(a, b)) _ll(p)]
+        : [for (final s in route.stops.sublist(a < b ? a : b, (a < b ? b : a) + 1)) _ll(s.location)];
+    final whole = part(0, route.stops.length - 1);
+    final ride = widget.fromIndex != null && widget.toIndex != null ? part(widget.fromIndex!, widget.toIndex!) : null;
+    final y = context.yatri;
+
+    return SizedBox(
+      height: widget.height,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTheme.radiusL - 2),
+        child: Stack(
+          children: [
+            FlutterMap(
+              options: MapOptions(
+                crs: const _ValleyCrs(),
+                initialCameraFit: CameraFit.coordinates(
+                  coordinates: [...whole, for (final s in route.stops) _ll(s.location)],
+                  padding: const EdgeInsets.all(24),
+                  maxZoom: 16,
+                ),
+                interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'np.yatri.yatri',
+                  tileProvider: _tileProvider,
+                ),
+                PolylineLayer(polylines: [
+                  Polyline(
+                    points: whole,
+                    strokeWidth: ride == null ? 5 : 4,
+                    color: ride == null ? y.transit : y.transit.withValues(alpha: 0.4),
+                    borderStrokeWidth: 1.5,
+                    borderColor: Colors.white,
+                  ),
+                  if (ride != null)
+                    Polyline(points: ride, strokeWidth: 6, color: y.transit, borderStrokeWidth: 2, borderColor: Colors.white),
+                ]),
+                CircleLayer(circles: [
+                  for (final s in route.stops)
+                    CircleMarker(
+                      point: _ll(s.location),
+                      radius: 3.5,
+                      color: Colors.white,
+                      borderColor: y.transit,
+                      borderStrokeWidth: 2,
+                    ),
+                ]),
+              ],
+            ),
+            Positioned.fill(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(onTap: widget.onTap),
+              ),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black26)],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.open_in_full, size: 14, color: y.transit),
+                      const SizedBox(width: 4),
+                      Text(context.l10n.showOnMap,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: y.transit)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 8,
+              bottom: 6,
+              child: IgnorePointer(
+                child: Text('© OpenStreetMap',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 9, color: Colors.black54)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

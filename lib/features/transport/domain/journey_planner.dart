@@ -113,18 +113,18 @@ class JourneyPlanner {
   JourneyPlanner(this.network)
       : _nearby = _buildNearby(network),
         _cumulativeKm = {
-          for (final r in network.routes) r.id: _cumulative(r),
+          for (final r in network.routes) r.id: _cumulative(network, r),
         };
 
   final RouteNetwork network;
 
-  /// route id -> straight-line km from the first stop to each stop.
+  /// route id -> road km from the first stop to each stop.
   final Map<String, List<double>> _cumulativeKm;
 
-  static List<double> _cumulative(BusRoute route) {
+  static List<double> _cumulative(RouteNetwork network, BusRoute route) {
     final out = <double>[0];
     for (var s = 1; s < route.stops.length; s++) {
-      out.add(out.last + route.stops[s - 1].location.distanceKmTo(route.stops[s].location));
+      out.add(out.last + network.segmentKm(route, s));
     }
     return out;
   }
@@ -273,7 +273,7 @@ class JourneyPlanner {
     final lo = math.min(from, to);
     final hi = math.max(from, to);
     final cum = _cumulativeKm[route.id]!;
-    final km = (cum[hi] - cum[lo]) * network.settings.routeDistanceFactor;
+    final km = cum[hi] - cum[lo];
     if (km < 0.3) return null;
     final wait = route.frequencyMinutes == null
         ? network.bus.waitMinutes

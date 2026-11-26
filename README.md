@@ -331,6 +331,33 @@ Route `status` values are `verified`, `announced`, `osm`, `reported`,
 format is a simplified GTFS (stops plus ordered stop lists), so a real GTFS
 feed or an API-backed `RoutesRepository` can replace it.
 
+### `route_shapes.json`: road paths for the bus routes
+
+After changing routes, regenerate the road paths (stdlib-only Python; needs
+internet access to an OSRM server):
+
+```bash
+python3 tool/fetch_route_shapes.py          # uses the public OSRM demo server
+python3 tool/fetch_route_shapes.py --osrm https://your-osrm-server
+```
+
+For each route it stores one road path (an encoded polyline) and where each stop
+falls along it (`stopKm`), like GTFS shapes. The app uses these to:
+
+- draw routes along the roads on the map, with only the part you ride
+  highlighted;
+- measure ride distances, and so fares and times.
+
+Stop positions are approximate, so a path can detour to reach a misplaced stop.
+Each stop-to-stop distance is therefore kept between 1× and 1.6× the straight
+line (`RouteShape.minRoadFactor` / `maxRoadFactor`). The script lists stops that
+are more than 300 m from their route's path; fixing those coordinates in
+`data_sources/stop_coordinates.csv` improves both the map and fares.
+
+The file is optional. Routes without a path (or whose stop count no longer
+matches) fall back to straight lines and the `routeDistanceFactor` estimate. Path
+data © OpenStreetMap contributors (ODbL), computed with OSRM.
+
 ### `stays.json`
 
 `{ "id", "name", "type" (heritage | boutique | hotel | resort | guesthouse | hostel), "city", "area", "lat", "lng", "priceBand" (budget | mid | upscale | luxury), "description" }`. `priceBands` at the top of the file maps each band to an approximate NPR range per night.

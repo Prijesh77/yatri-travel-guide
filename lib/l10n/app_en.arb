@@ -646,20 +646,6 @@
     }
   },
   "walkToDestination": "Walk to your destination",
-  "rideFromTo": "{route}: {board} → {alight}",
-  "@rideFromTo": {
-    "placeholders": {
-      "route": {
-        "type": "String"
-      },
-      "board": {
-        "type": "String"
-      },
-      "alight": {
-        "type": "String"
-      }
-    }
-  },
   "stopsCount": "{count, plural, =1{1 stop} other{{count} stops}}",
   "@stopsCount": {
     "placeholders": {
@@ -1060,5 +1046,123 @@
   },
   "searchTry": "Try searching for",
   "searchIntro": "Places, stays, bus stops and routes across Kathmandu, Lalitpur and Bhaktapur. Category and city names work too, such as \"temple\" or \"Bhaktapur\".",
-  "clearSearch": "Clear search"
+  "clearSearch": "Clear search",
+  "allRoutes": "All bus routes",
+  "browseAllRoutes": "Browse all {count} bus routes",
+  "@browseAllRoutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchRoutesHint": "Route number, name or stop",
+  "rideTowards": "{route} towards {terminus}",
+  "@rideTowards": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      },
+      "terminus": {
+        "type": "String"
+      }
+    }
+  },
+  "getOffAt": "Get off at {stop} · {stops}",
+  "@getOffAt": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      },
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "viaStops": "Via {stops}",
+  "@viaStops": {
+    "placeholders": {
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "andMoreStops": "{names} and {count} more",
+  "@andMoreStops": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastBusAround": "Last bus around {time}",
+  "@lastBusAround": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "seeAllStops": "See all stops",
+  "routeLength": "{km} end to end",
+  "@routeLength": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "runsHours": "Runs {hours}",
+  "@runsHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "fareByDistance": "Fare {range} by distance",
+  "@fareByDistance": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "flatFareValue": "Flat fare {fare}",
+  "@flatFareValue": {
+    "placeholders": {
+      "fare": {
+        "type": "String"
+      }
+    }
+  },
+  "routeStopsTitle": "Stops ({count})",
+  "@routeStopsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routeSourceLine": "Source: {source}",
+  "@routeSourceLine": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "routePathNote": "Road path from OpenStreetMap. Stop positions are approximate, so check the stop name with the conductor.",
+  "yourRide": "Your ride",
+  "stopsMissing": "{count, plural, =1{1 stop from the source could not be placed} other{{count} stops from the source could not be placed}}",
+  "@stopsMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

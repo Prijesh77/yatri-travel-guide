@@ -18,7 +18,11 @@ Map<String, dynamic> readJson(String path) =>
 
 List<Place> loadBundledPlaces() => JsonPlacesRepository.parsePlaces(readJson('assets/data/places.json'));
 
-RouteNetwork loadBundledNetwork() => RouteNetwork.fromJson(readJson('assets/data/routes.json'));
+/// The bundled network. [withShapes] also loads the road paths, as the app does.
+RouteNetwork loadBundledNetwork({bool withShapes = false}) => RouteNetwork.fromJson(
+      readJson('assets/data/routes.json'),
+      shapes: withShapes ? readJson('assets/data/route_shapes.json') : null,
+    );
 
 Place testPlace({
   String id = 'p',

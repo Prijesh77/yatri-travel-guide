@@ -13,10 +13,13 @@ import '../../location/presentation/location_picker.dart';
 import '../../map/presentation/map_screen.dart';
 import '../../profile/application/preferences_controller.dart';
 import '../application/transport_providers.dart';
+import '../../../core/time/kathmandu_time.dart';
 import '../domain/journey_planner.dart';
+import '../domain/route_network.dart';
 import '../domain/transport_option.dart';
 import 'fare_check_screen.dart';
 import 'journey_card.dart';
+import 'route_detail_screen.dart';
 import 'transport_options_list.dart';
 
 /// Destination set from elsewhere (search, a place page) before switching
@@ -160,7 +163,13 @@ class _Results extends ConsumerWidget {
           for (final (i, g) in groups.indexed)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: JourneyCard(journey: g.best, group: g, isBest: i == 0, onShowMap: () => showMap(i)),
+              child: JourneyCard(
+                journey: g.best,
+                group: g,
+                isBest: i == 0,
+                onShowMap: () => showMap(i),
+                lastBusMinute: _lastBusSoon(estimator.network, g.best, now),
+              ),
             ),
         ] else
           Padding(
@@ -185,6 +194,16 @@ class _Results extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// End of service (minute of day) when the first bus of [journey] stops
+/// running within the next hour, else null.
+int? _lastBusSoon(RouteNetwork network, Journey journey, DateTime now) {
+  final route = journey.rides.first.route;
+  final hours = route.serviceHours ?? network.bus.serviceHours;
+  if (hours.startMinute > hours.endMinute) return null; // runs past midnight
+  final left = hours.endMinute - minuteOfDay(now);
+  return left >= 0 && left <= 60 ? hours.endMinute : null;
 }
 
 class _Suggestions extends ConsumerWidget {
@@ -228,6 +247,26 @@ class _Suggestions extends ConsumerWidget {
                   ),
                 ],
               ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: context.yatri.transitContainer,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(Icons.route, size: 20, color: context.yatri.transit),
+              ),
+              title: Text(l10n.browseAllRoutes(network.routes.length)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => RoutesScreen.open(context),
             ),
           ),
         ),

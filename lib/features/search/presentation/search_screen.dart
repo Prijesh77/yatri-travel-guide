@@ -14,6 +14,7 @@ import '../../places/presentation/place_detail_screen.dart';
 import '../../stays/application/stays_providers.dart';
 import '../../stays/presentation/stay_detail_screen.dart';
 import '../../transport/application/transport_providers.dart';
+import '../../transport/presentation/route_detail_screen.dart';
 import '../../transport/presentation/transit_screen.dart';
 
 /// One search box for places, stays and bus stops / routes.
@@ -162,6 +163,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               leading: Icon(Icons.route, color: context.yatri.transit),
               title: Text('${r.id} · ${r.name}'),
               subtitle: Text(r.stops.map((s) => s.name).join(' → '), maxLines: 2, overflow: TextOverflow.ellipsis),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => RouteDetailScreen.open(context, r.id),
             ),
         ],
       ),

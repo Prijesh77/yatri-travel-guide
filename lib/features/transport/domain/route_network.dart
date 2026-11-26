@@ -1,5 +1,6 @@
 import '../../../core/geo/geo_point.dart';
 import '../../../core/time/kathmandu_time.dart';
+import 'route_shape.dart';
 
 /// Parsed `routes.json`: fare models per mode, bus routes with ordered stops,
 /// hubs and ride-hailing operators.
@@ -20,6 +21,7 @@ class RouteNetwork {
     this.operators = const [],
     this.disclaimer = '',
     this.source = '',
+    this.shapes = const {},
   });
 
   final int version;
@@ -35,7 +37,14 @@ class RouteNetwork {
   final List<TransitHub> hubs;
   final List<RideOperator> operators;
 
-  factory RouteNetwork.fromJson(Map<String, dynamic> json) {
+  /// Road paths by route id, from `route_shapes.json`. Routes without one
+  /// fall back to straight lines and estimated distances.
+  final Map<String, RouteShape> shapes;
+
+  /// [shapes] is the optional `route_shapes.json` document. A route's shape is
+  /// used only if it has a position for each of the route's stops, so a stale
+  /// shapes file can never misplace stops.
+  factory RouteNetwork.fromJson(Map<String, dynamic> json, {Map<String, dynamic>? shapes}) {
     final modes = json['modes'] as Map<String, dynamic>;
     final stops = <String, TransitStop>{};
     for (final raw in json['stops'] as List) {
@@ -43,6 +52,9 @@ class RouteNetwork {
       if (stops.containsKey(stop.id)) throw FormatException('Duplicate stop "${stop.id}"');
       stops[stop.id] = stop;
     }
+    final routes = [
+      for (final raw in json['routes'] as List) BusRoute.fromJson(raw as Map<String, dynamic>, stops),
+    ];
     return RouteNetwork(
       version: (json['version'] as num?)?.toInt() ?? 0,
       disclaimer: json['disclaimer'] as String? ?? '',
@@ -53,9 +65,8 @@ class RouteNetwork {
       taxi: HailedModel.fromJson(modes['taxi'] as Map<String, dynamic>),
       bus: BusModel.fromJson(modes['bus'] as Map<String, dynamic>),
       stops: stops,
-      routes: [
-        for (final raw in json['routes'] as List) BusRoute.fromJson(raw as Map<String, dynamic>, stops),
-      ],
+      routes: routes,
+      shapes: _parseShapes(shapes, routes),
       hubs: [
         for (final raw in (json['hubs'] as List? ?? const []))
           TransitHub.fromJson(raw as Map<String, dynamic>, stops),
@@ -64,6 +75,33 @@ class RouteNetwork {
         for (final raw in (json['operators'] as List? ?? const [])) RideOperator.fromJson(raw as Map<String, dynamic>),
       ],
     );
+  }
+
+  static Map<String, RouteShape> _parseShapes(Map<String, dynamic>? json, List<BusRoute> routes) {
+    final raw = json?['routes'] as Map<String, dynamic>?;
+    if (raw == null) return const {};
+    final out = <String, RouteShape>{};
+    for (final route in routes) {
+      final entry = raw[route.id] as Map<String, dynamic>?;
+      if (entry == null) continue;
+      try {
+        final shape = RouteShape.fromJson(entry);
+        if (shape.stopKm.length == route.stops.length) out[route.id] = shape;
+      } on Object catch (_) {
+        // A malformed entry only loses that route's road path.
+      }
+    }
+    return out;
+  }
+
+  /// Road distance between consecutive stops [index - 1] and [index] of
+  /// [route]: from its road path when there is one, else estimated.
+  double segmentKm(BusRoute route, int index) {
+    final straight = route.stops[index - 1].location.distanceKmTo(route.stops[index].location);
+    final shape = shapes[route.id];
+    return shape == null
+        ? straight * settings.routeDistanceFactor
+        : shape.roadKmBetween(index - 1, index, straight);
   }
 
   /// Stops sorted by distance from [point], nearest first.

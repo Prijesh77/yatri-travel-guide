@@ -814,11 +814,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walkToDestination => 'Walk to your destination';
 
   @override
-  String rideFromTo(String route, String board, String alight) {
-    return '$route: $board → $alight';
-  }
-
-  @override
   String stopsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1388,4 +1383,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearSearch => 'Clear search';
+
+  @override
+  String get allRoutes => 'All bus routes';
+
+  @override
+  String browseAllRoutes(int count) {
+    return 'Browse all $count bus routes';
+  }
+
+  @override
+  String get searchRoutesHint => 'Route number, name or stop';
+
+  @override
+  String rideTowards(String route, String terminus) {
+    return '$route towards $terminus';
+  }
+
+  @override
+  String getOffAt(String stop, String stops) {
+    return 'Get off at $stop · $stops';
+  }
+
+  @override
+  String viaStops(String stops) {
+    return 'Via $stops';
+  }
+
+  @override
+  String andMoreStops(String names, int count) {
+    return '$names and $count more';
+  }
+
+  @override
+  String lastBusAround(String time) {
+    return 'Last bus around $time';
+  }
+
+  @override
+  String get seeAllStops => 'See all stops';
+
+  @override
+  String routeLength(String km) {
+    return '$km end to end';
+  }
+
+  @override
+  String runsHours(String hours) {
+    return 'Runs $hours';
+  }
+
+  @override
+  String fareByDistance(String range) {
+    return 'Fare $range by distance';
+  }
+
+  @override
+  String flatFareValue(String fare) {
+    return 'Flat fare $fare';
+  }
+
+  @override
+  String routeStopsTitle(int count) {
+    return 'Stops ($count)';
+  }
+
+  @override
+  String routeSourceLine(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String get routePathNote =>
+      'Road path from OpenStreetMap. Stop positions are approximate, so check the stop name with the conductor.';
+
+  @override
+  String get yourRide => 'Your ride';
+
+  @override
+  String stopsMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stops from the source could not be placed',
+      one: '1 stop from the source could not be placed',
+    );
+    return '$_temp0';
+  }
 }

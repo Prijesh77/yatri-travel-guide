@@ -27,6 +27,7 @@ import 'package:yatri/features/stays/data/stays_repository.dart';
 import 'package:yatri/features/transport/application/transport_providers.dart';
 import 'package:yatri/features/transport/data/routes_repository.dart';
 import 'package:yatri/features/transport/presentation/journey_card.dart';
+import 'package:yatri/features/transport/presentation/route_detail_screen.dart';
 import 'package:yatri/features/weather/application/weather_providers.dart';
 import 'package:yatri/features/weather/data/weather_repository.dart';
 import 'package:yatri/features/weather/domain/weather.dart';
@@ -85,7 +86,7 @@ void main() {
         store: MemoryStore(),
       );
 
-  Future<void> pumpApp(WidgetTester tester, {required WeatherReport weather}) async {
+  Future<void> pumpApp(WidgetTester tester, {required WeatherReport weather, DateTime? at}) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -95,10 +96,11 @@ void main() {
         // Read data files directly: the asset bundle caches futures across
         // tests, which does not mix well with the fake-async test zone.
         placesRepositoryProvider.overrideWithValue(JsonPlacesRepository(fileLoader('places.json'))),
-        routesRepositoryProvider.overrideWithValue(JsonRoutesRepository(fileLoader('routes.json'))),
+        routesRepositoryProvider.overrideWithValue(
+            JsonRoutesRepository(fileLoader('routes.json'), shapes: fileLoader('route_shapes.json'))),
         alertsRepositoryProvider.overrideWithValue(JsonAlertsRepository(fileLoader('alerts.json'))),
         staysRepositoryProvider.overrideWithValue(JsonStaysRepository(fileLoader('stays.json'))),
-        clockProvider.overrideWithValue(FixedClock(now)),
+        clockProvider.overrideWithValue(FixedClock(at ?? now)),
         weatherRepositoryProvider.overrideWithValue(_FakeWeather(weather)),
         locationServiceProvider.overrideWithValue(_FakeLocation(thamel)),
         mapTileProviderFactoryProvider.overrideWithValue(_NoTiles.new),
@@ -309,6 +311,65 @@ void main() {
     await tester.tap(find.text('Report').first);
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(BottomSheet)).width, lessThanOrEqualTo(PhoneFrame.phoneWidth));
+    await disposeApp(tester);
+  });
+
+  testWidgets('journey directions say which way to ride and open the route page', (tester) async {
+    await pumpApp(tester, weather: reportOf(sunny, now));
+    await tapTab(tester, 'Transit');
+    await tester.tap(find.text('Lagankhel Bus Park'));
+    await tester.pumpAndSettle();
+
+    // Collapsed card already says which way the bus goes.
+    expect(find.textContaining(' towards '), findsWidgets);
+    await tester.tap(find.byType(JourneyCard).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Get off at '), findsWidgets);
+    expect(find.textContaining('Via '), findsWidgets);
+
+    await tester.tap(find.text('See all stops').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(RouteDetailScreen), findsOneWidget);
+    expect(find.textContaining('Stops ('), findsOneWidget);
+    expect(find.textContaining('end to end'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('journeys warn when the last bus is near', (tester) async {
+    final evening = ktm(2026, 10, 1, 19, 20); // default service ends 20:00
+    await pumpApp(tester, weather: reportOf(sunny, evening), at: evening);
+    await tapTab(tester, 'Transit');
+    await tester.tap(find.text('Lagankhel Bus Park'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last bus around 20:00'), findsWidgets);
+    await disposeApp(tester);
+  });
+
+  testWidgets('all bus routes can be browsed, searched and opened', (tester) async {
+    await pumpApp(tester, weather: reportOf(sunny, now));
+    await tapTab(tester, 'Transit');
+    await scrollToCenter(tester, find.textContaining('Browse all'), scrollableOf(Scaffold));
+    await tester.tap(find.textContaining('Browse all'));
+    await tester.pumpAndSettle();
+    expect(find.text('All bus routes'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Budhanilkantha');
+    await tester.pumpAndSettle();
+    expect(find.text('SAJ-02'), findsOneWidget);
+    expect(find.text('SAJ-03'), findsNothing);
+
+    await tester.tap(find.text('SAJ-02'));
+    await tester.pumpAndSettle();
+    expect(find.text('Route 2: Lagankhel – Budhanilkantha'), findsOneWidget);
+    expect(find.text('Stops (23)'), findsOneWidget);
+    expect(find.text('Verified 2026'), findsOneWidget);
+
+    // Tapping a stop routes there from Transit.
+    await scrollToCenter(tester, find.text('Jawalakhel'), scrollableOf(RouteDetailScreen));
+    await tester.tap(find.text('Jawalakhel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your route'), findsOneWidget);
+    expect(find.text('Jawalakhel'), findsWidgets);
     await disposeApp(tester);
   });
 

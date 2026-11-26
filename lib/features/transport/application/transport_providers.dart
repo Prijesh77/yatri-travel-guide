@@ -7,11 +7,19 @@ import '../domain/fare_estimator.dart';
 import '../domain/route_network.dart';
 
 final routesRepositoryProvider = Provider<RoutesRepository>((ref) {
-  return JsonRoutesRepository(OfflineFirstJsonLoader(
-    cacheKey: 'cache.routes',
-    bundled: AssetJsonSource('assets/data/routes.json'),
-    store: ref.watch(keyValueStoreProvider),
-  ));
+  final store = ref.watch(keyValueStoreProvider);
+  return JsonRoutesRepository(
+    OfflineFirstJsonLoader(
+      cacheKey: 'cache.routes',
+      bundled: AssetJsonSource('assets/data/routes.json'),
+      store: store,
+    ),
+    shapes: OfflineFirstJsonLoader(
+      cacheKey: 'cache.route_shapes',
+      bundled: AssetJsonSource('assets/data/route_shapes.json'),
+      store: store,
+    ),
+  );
 });
 
 final routeNetworkProvider = FutureProvider<RouteNetwork>((ref) {

@@ -8,14 +8,23 @@ abstract interface class RoutesRepository {
 }
 
 class JsonRoutesRepository implements RoutesRepository {
-  JsonRoutesRepository(this._loader);
+  /// [shapes] loads `route_shapes.json` (road paths). It is optional: without
+  /// it, or if it fails to load, routes use straight lines and estimates.
+  JsonRoutesRepository(this._loader, {this.shapes});
   final OfflineFirstJsonLoader _loader;
+  final OfflineFirstJsonLoader? shapes;
   RouteNetwork? _cache;
 
   @override
   Future<RouteNetwork> getNetwork() async {
     if (_cache case final cached?) return cached;
     final loaded = await _loader.load();
-    return _cache = RouteNetwork.fromJson(loaded.json);
+    Map<String, dynamic>? shapesJson;
+    try {
+      shapesJson = (await shapes?.load())?.json;
+    } on Object catch (_) {
+      shapesJson = null;
+    }
+    return _cache = RouteNetwork.fromJson(loaded.json, shapes: shapesJson);
   }
 }
