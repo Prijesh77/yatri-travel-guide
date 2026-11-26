@@ -65,6 +65,9 @@ to type flutter commands.
 5. Open **Run and Debug** (Ctrl+Shift+D), choose **Yatri (Chrome)** or
    **Yatri (Edge)**, then press **F5**. The app opens in the browser.
    - **r** in the Debug Console, or saving a file, hot-reloads.
+   - **Yatri (localhost:8080)** serves the app at http://localhost:8080
+     without opening a browser; open that address in any browser yourself.
+     From a terminal: `flutter run -d web-server --web-port=8080`.
    - **Yatri (selected device)** runs on whatever the status bar's device
      picker (bottom right) shows, such as an Android emulator or a phone with
      USB debugging.

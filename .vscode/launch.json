@@ -22,6 +22,15 @@
       "toolArgs": ["--dart-define=GEMINI_API_KEY=${env:GEMINI_API_KEY}"]
     },
     {
+      // Serves the app at http://localhost:8080; open that address in any browser.
+      "name": "Yatri (localhost:8080)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "web-server",
+      "toolArgs": ["--web-port=8080", "--web-hostname=localhost", "--dart-define=GEMINI_API_KEY=${env:GEMINI_API_KEY}"]
+    },
+    {
       "name": "Yatri (selected device)",
       "type": "dart",
       "request": "launch",
