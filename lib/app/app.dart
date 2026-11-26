@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/presentation/l10n.dart';
 import '../core/theme/app_theme.dart';
+import 'phone_frame.dart';
 import 'root_shell.dart';
 
 class YatriApp extends StatelessWidget {
@@ -22,6 +23,8 @@ class YatriApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
+      // Dialogs, sheets and snack bars live inside the frame too.
+      builder: (context, child) => PhoneFrame(child: child ?? const SizedBox.shrink()),
       home: const RootShell(),
     );
   }

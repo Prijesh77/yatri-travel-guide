@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yatri/app/app.dart';
+import 'package:yatri/app/phone_frame.dart';
 import 'package:yatri/core/config/app_config.dart';
 import 'package:yatri/core/data/json_source.dart';
 import 'package:yatri/core/data/key_value_store.dart';
@@ -289,6 +290,25 @@ void main() {
     await tester.tap(find.text('Where to?'));
     await tester.pumpAndSettle();
     expect(find.text('Chyamasingh'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('wide screens keep a phone-width layout; phones use the full width', (tester) async {
+    await pumpApp(tester, weather: reportOf(sunny, now));
+    // Phone (432 px wide): the navigation bar spans the screen.
+    expect(tester.getSize(find.byType(NavigationBar)).width, 432);
+
+    tester.view.physicalSize = const Size(1920, 1000);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(NavigationBar)).width, PhoneFrame.phoneWidth);
+    expect(tester.getCenter(find.byType(NavigationBar)).dx, 960); // centred
+
+    // Sheets open inside the phone column too.
+    await tapTab(tester, 'Alerts');
+    await tester.tap(find.text('Report').first);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(BottomSheet)).width, lessThanOrEqualTo(PhoneFrame.phoneWidth));
     await disposeApp(tester);
   });
 
